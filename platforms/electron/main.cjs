@@ -63,7 +63,7 @@ const txReady = new Promise((resolve) => {
     const args = ['-hide_banner', '-loglevel', 'error', '-user_agent', UA, '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '5']
     if (ss > 0) args.push('-ss', String(ss))
     args.push('-fflags', '+genpts', '-i', u, '-map', '0:v:0?', '-map', '0:a:0?', '-sn', '-dn')
-    args.push(...(vcopy ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p']))
+    args.push(...(vcopy ? ['-c:v', 'copy'] : ['-vf', "scale='min(1920,iw)':-2", '-c:v', 'libx264', '-preset', 'superfast', '-tune', 'zerolatency', '-crf', '23', '-pix_fmt', 'yuv420p'])) // 4K → Full HD so any laptop keeps up))
     args.push('-c:a', 'aac', '-ac', '2', '-b:a', '192k', '-f', 'mp4', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', 'pipe:1')
     const p = spawn(FF, args, { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
     res.writeHead(200, { 'Content-Type': 'video/mp4', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' })

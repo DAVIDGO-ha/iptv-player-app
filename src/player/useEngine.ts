@@ -19,6 +19,9 @@ export function useEngine(videoRef: React.RefObject<HTMLVideoElement>, wantUrl: 
   const engRef = useRef<Engine | null>(null)
   // Laptop app: Dolby / DTS sound → ffmpeg converts the sound so the built-in player has sound
   const [txFor, setTxFor] = useState('')
+  // Streams the web engines could not show at all → the app's own ffmpeg converts them (no VLC needed)
+  const hard = useRef(new Set<string>())
+  const fell = useRef(new Set<string>())
 
   useEffect(() => {
     const v = videoRef.current
@@ -88,8 +91,15 @@ export function useEngine(videoRef: React.RefObject<HTMLVideoElement>, wantUrl: 
       engRef.current?.destroy()
       engRef.current = null
       if (dead) return
-      const o = order[step++]
+      const o = txOn ? undefined : order[step++]
       if (!o) {
+        // Laptop app: no web engine could play it → the app's own converter (ffmpeg, shipped with the app) plays it
+        // in this same player, next to the list. First the sound only, then the picture too.
+        if (tx && !txOn && txFor !== url) return fell.current.add(url), setTxFor(url)
+        if (tx && txOn && !hard.current.has(url)) {
+          hard.current.add(url)
+          return setAttempt((a) => a + 1)
+        }
         setError(why || 'This stream could not be played.')
         return
       }
@@ -114,6 +124,7 @@ export function useEngine(videoRef: React.RefObject<HTMLVideoElement>, wantUrl: 
       await new Promise((r) => setTimeout(r, Math.min(1500 + 1500 * reconnects, 8000))) // let the server free the connection first
       reconnecting = false
       if (dead) return
+      if (txOn && live) return setAttempt((a) => a + 1) // converted live channel: open it again the same way
       try {
         await attach(order[Math.max(0, step - 1)], resumeAt)
       } catch {
@@ -157,16 +168,19 @@ export function useEngine(videoRef: React.RefObject<HTMLVideoElement>, wantUrl: 
       if (tx) {
         const info = txFor === url ? await probe(url) : live ? null : await probe(url)
         if (dead) return
+        // nothing played and the converter can't read the stream either → the channel itself is down
+        if (txFor === url && !info && fell.current.has(url)) return setError('This stream could not be played.')
         if (txFor === url || needsTranscode(info)) {
           try {
             txOn = true
-            const e = await attachTranscode(v, url, live, info)
+            const e = await attachTranscode(v, url, live, info, hard.current.has(url))
             if (dead) return e.destroy()
             engRef.current = e
             setEngine(e)
             v.play().catch(() => {})
             return
           } catch {
+            txOn = false
             /* no ffmpeg → normal engine; a later no-sound check shows the Pro player button */
           }
         }

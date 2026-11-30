@@ -25,19 +25,29 @@ export async function probe(url: string): Promise<Info | null> {
     return null
   }
 }
-export const needsTranscode = (i: Info | null) => !!i && (!OK_AUDIO.test(i.audio) || !OK_VIDEO.test(i.video))
+// 4K channels are mostly HEVC / H.265: many laptops can't show it in the web engine → ffmpeg turns the picture into H.264
+const hevcOk = () => {
+  try {
+    return !!(window as any).MediaSource?.isTypeSupported?.('video/mp4; codecs="hvc1.1.6.L153.B0"')
+  } catch {
+    return false
+  }
+}
+const videoOk = (c: string) => OK_VIDEO.test(c) && (c !== 'hevc' || hevcOk())
+export const needsTranscode = (i: Info | null) => !!i && (!OK_AUDIO.test(i.audio) || !videoOk(i.video))
 
 const P = HTMLMediaElement.prototype
 const CT = Object.getOwnPropertyDescriptor(P, 'currentTime')!
 const BU = Object.getOwnPropertyDescriptor(P, 'buffered')!
 
-export async function attachTranscode(v: HTMLVideoElement, url: string, live: boolean, info?: Info | null): Promise<Engine> {
+/** forceVideo: the picture is converted too (last try, when nothing else could show this stream). */
+export async function attachTranscode(v: HTMLVideoElement, url: string, live: boolean, info?: Info | null, forceVideo = false): Promise<Engine> {
   const base: string | null = await D().txBase()
   if (!base) {
     broken = true
     throw new Error('no ffmpeg')
   }
-  const vcopy = !info || OK_VIDEO.test(info.video)
+  const vcopy = !forceVideo && (!info || videoOk(info.video))
   const dur = live ? 0 : info?.duration || 0
   let offset = 0
   const src = (ss: number) => `${base}/t?ss=${Math.floor(ss)}&vc=${vcopy ? 1 : 0}&u=${encodeURIComponent(url)}`
