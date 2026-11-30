@@ -42,6 +42,7 @@ public class ExoActivity extends Activity {
     private int retries = 0;
     private int reGen = 0;
     private long goodAt = 0;
+    private boolean everPlayed = false; // this channel / video has shown something with ExoPlayer
     private boolean stopped = false;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable hide = () -> { if (info != null) info.setVisibility(View.GONE); };
@@ -99,7 +100,7 @@ public class ExoActivity extends Activity {
         player.addListener(new Player.Listener() {
             @Override
             public void onPlaybackStateChanged(int state) {
-                if (state == Player.STATE_READY) goodAt = System.currentTimeMillis();
+                if (state == Player.STATE_READY) { goodAt = System.currentTimeMillis(); everPlayed = true; }
                 if (state == Player.STATE_ENDED) {
                     if (live) reconnect(); // a live channel never really ends: the server closed the stream
                     else if (urls != null && index < urls.length - 1) zap(1); // next episode
@@ -131,8 +132,9 @@ public class ExoActivity extends Activity {
         if (player == null) return;
         if (goodAt > 0 && System.currentTimeMillis() - goodAt > 60000) retries = 0; // it played well for a minute → fresh retries
         goodAt = 0;
+        if (!everPlayed && retries >= 2 && switchEngine()) return; // never played with ExoPlayer → VLC tries
         if (++retries > (live ? 6 : 3)) {
-            show(live ? "The stream stopped. Check your internet, then try again." : "This video could not be played with ExoPlayer. Choose VLC in Settings › Video engine.");
+            show(live ? "The stream stopped. Check your internet, then try again." : "This video could not be played.");
             return;
         }
         final int gen = ++reGen;
@@ -151,10 +153,30 @@ public class ExoActivity extends Activity {
         url = urls[index];
         retries = 0;
         goodAt = 0;
+        everPlayed = false;
         reGen++;
         show(titles != null && index < titles.length ? titles[index] : "");
         player.stop();
         load(0);
+    }
+
+    // ExoPlayer could not play this at all → the same channel / video opens in the app's other engine (VLC), by itself.
+    // Only once: if that engine can't play it either, the stream itself is down.
+    private boolean switchEngine() {
+        Intent in = getIntent();
+        if (player == null || isFinishing() || in.getBooleanExtra("fallback", false)) return false;
+        Intent n = new Intent(this, VlcActivity.class);
+        if (in.getExtras() != null) n.putExtras(in.getExtras());
+        n.putExtra("fallback", true);
+        n.putExtra("url", url);
+        n.putExtra("index", index);
+        if (titles != null && index < titles.length) n.putExtra("title", titles[index]);
+        n.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT); // the position goes back to the app as usual
+        reGen++;
+        try { player.stop(); } catch (Throwable ignored) {} // free the line's connection first
+        startActivity(n);
+        finish();
+        return true;
     }
 
     private void show(String t) {
