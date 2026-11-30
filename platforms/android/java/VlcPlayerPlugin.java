@@ -84,6 +84,7 @@ public class VlcPlayerPlugin extends Plugin {
     private boolean eHw = true;
     private boolean eGotVideo = false;
     private boolean eEverPlayed = false;
+    private boolean eSwapped = false; // this channel was already handed to the other engine once
     private boolean eWasPlaying = false; // stopped because the app went to the background → resume when it comes back
     private volatile String eState = "idle"; // idle | loading | playing | error
     private int eRetries = 0;
@@ -215,6 +216,27 @@ public class VlcPlayerPlugin extends Plugin {
         if (eGoodAt > 0 && System.currentTimeMillis() - eGoodAt > 60000) eRetries = 0; // it played well for a minute → fresh retries
         eGoodAt = 0;
         if (!eLive || ++eRetries > (eEverPlayed ? 6 : 2)) { // never played at all → give up sooner
+            // This engine could not play it at all → the app's other engine tries, by itself (once per channel)
+            if (!eEverPlayed && !eSwapped) {
+                eSwapped = true;
+                final int g = eGen;
+                eRe++;
+                eState = "loading";
+                eH.postDelayed(() -> {
+                    if (g != eGen || eUrl == null) return;
+                    try {
+                        embedStopPlayers(); // free the line's connection first
+                        eExo = !eExo;
+                        embedEnsure();
+                        eRetries = 0;
+                        eGoodAt = 0;
+                        embedStart();
+                    } catch (Throwable ex) {
+                        eState = "error";
+                    }
+                }, 1500);
+                return;
+            }
             eState = "error";
             return;
         }
@@ -286,6 +308,7 @@ public class VlcPlayerPlugin extends Plugin {
                 eHw = true;
                 eGotVideo = false;
                 eEverPlayed = false;
+                eSwapped = false;
                 eRetries = 0;
                 eGoodAt = 0;
                 eState = "loading";

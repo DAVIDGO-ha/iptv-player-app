@@ -43,6 +43,7 @@ public class VlcActivity extends Activity {
     private int retries = 0;
     private int reGen = 0;
     private long goodAt = 0;
+    private boolean everPlayed = false; // this channel / video has shown something with VLC
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable hide = () -> { if (info != null) info.setVisibility(View.GONE); };
     // Bottom bar: time + seek bar (movies / episodes) and the Sound / Subtitles buttons — touch and remote (MENU key)
@@ -140,6 +141,7 @@ public class VlcActivity extends Activity {
                 case MediaPlayer.Event.Playing:
                     spin.setVisibility(View.GONE);
                     goodAt = System.currentTimeMillis();
+                    everPlayed = true;
                     if (start > 0 && !live) { mp.setTime(start); start = 0; }
                     if (!checkPosted) { checkPosted = true; h.postDelayed(this::checkPicture, 6000); }
                     if (spuWant != SPU_NONE) h.postDelayed(this::restoreSpu, 2500);
@@ -160,6 +162,7 @@ public class VlcActivity extends Activity {
                     break;
                 case MediaPlayer.Event.EncounteredError:
                     if (live) reconnect();
+                    else if (!everPlayed && switchEngine()) break; // VLC can't open it → ExoPlayer tries
                     else show("This stream could not be played.");
                     break;
             }
@@ -177,6 +180,7 @@ public class VlcActivity extends Activity {
         if (mp == null) return;
         if (goodAt > 0 && System.currentTimeMillis() - goodAt > 60000) retries = 0; // it played well for a minute → fresh retries
         goodAt = 0;
+        if (!everPlayed && retries >= 2 && switchEngine()) return; // never played with VLC → ExoPlayer tries
         if (++retries > 6) {
             spin.setVisibility(View.GONE);
             show("The stream stopped. Check your internet, then try again.");
@@ -199,6 +203,7 @@ public class VlcActivity extends Activity {
         uri = Uri.parse(urls[index]);
         retries = 0;
         goodAt = 0;
+        everPlayed = false;
         reGen++;
         gotVideo = false;
         softMode = false;
@@ -210,6 +215,25 @@ public class VlcActivity extends Activity {
         mp.stop();
         load(true);
         mp.play();
+    }
+
+    // VLC could not play this at all → the same channel / video opens in the app's other engine (ExoPlayer), by itself.
+    // Only once: if that engine can't play it either, the stream itself is down.
+    private boolean switchEngine() {
+        Intent in = getIntent();
+        if (mp == null || isFinishing() || in.getBooleanExtra("fallback", false)) return false;
+        Intent n = new Intent(this, ExoActivity.class);
+        if (in.getExtras() != null) n.putExtras(in.getExtras());
+        n.putExtra("fallback", true);
+        n.putExtra("url", uri.toString());
+        n.putExtra("index", index);
+        if (titles != null && index < titles.length) n.putExtra("title", titles[index]);
+        n.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT); // the position goes back to the app as usual
+        reGen++;
+        try { mp.stop(); } catch (Throwable ignored) {} // free the line's connection first
+        startActivity(n);
+        finish();
+        return true;
     }
 
     private void load(boolean hw) {
