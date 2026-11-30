@@ -71,7 +71,7 @@ export function AddPlaylist({ edit }: { edit?: Playlist }) {
     setBusy(true)
     try {
       // An Xtream "get.php" M3U link → use the Xtream API instead (faster, and many panels block the M3U download)
-      // (also our designbyt.store proxy links → Xtream, so Movies and Series show)
+      // (also our proxy links — designbyt.store and iptv-smarters-pro-player.com — → Xtream, so Movies and Series show)
       const xo = xtreamOf(type === 'm3u' ? url : server)
       const isXt = type === 'xtream' || !!xo
       if (isXt) {
