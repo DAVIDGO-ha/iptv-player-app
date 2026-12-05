@@ -264,8 +264,46 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input, select, textarea, [ta
 export type Dir = 'u' | 'd' | 'l' | 'r'
 export const keyDir = (e: KeyboardEvent): Dir | undefined => ({ ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' } as any)[e.key]
 
+// Channel list / category list: Up and Down go straight to the next row. (Measuring every button of the page at each
+// key press made the remote slow on TVs with long lists.)
+const LISTS = '.ch-scroll, .cat-scroll'
+function listStep(cur: HTMLElement, dir: Dir): HTMLElement | null {
+  if (dir !== 'u' && dir !== 'd') return null
+  const box = cur.closest(LISTS)
+  if (!box) return null
+  let item: Element = cur
+  while (item.parentElement && item.parentElement !== box) item = item.parentElement
+  if (item.parentElement !== box) return null
+  const a = cur.getBoundingClientRect()
+  let s = dir === 'd' ? item.nextElementSibling : item.previousElementSibling
+  for (let n = 0; s && n < 4; n++, s = dir === 'd' ? s.nextElementSibling : s.previousElementSibling) {
+    const t = (s.matches(FOCUSABLE) ? s : s.querySelector(FOCUSABLE)) as HTMLElement | null
+    if (!t) continue
+    const b = t.getBoundingClientRect()
+    if (!b.width || !b.height) continue
+    const stacked = dir === 'd' ? b.top >= a.bottom - 4 : b.bottom <= a.top + 4
+    return stacked && b.left < a.right && b.right > a.left ? t : null // a grid, not a list → the normal search
+  }
+  return null
+}
+function focusTo(el: HTMLElement) {
+  el.focus({ preventScroll: true })
+  const tv = document.documentElement.classList.contains('tv')
+  try {
+    // TVs: jump (a smooth scroll falls behind when the remote's key is held down)
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: tv ? ('instant' as ScrollBehavior) : 'smooth' })
+  } catch {
+    el.scrollIntoView(false)
+  }
+}
+
 export function moveFocus(dir: Dir, scope: ParentNode = document): boolean {
   const cur = document.activeElement as HTMLElement | null
+  const quick = cur && cur !== document.body && scope.contains(cur) ? listStep(cur, dir) : null
+  if (quick) {
+    focusTo(quick)
+    return true
+  }
   const els = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => {
     const r = el.getBoundingClientRect()
     return r.width > 0 && r.height > 0 && !el.closest('[aria-hidden="true"]')
@@ -299,8 +337,7 @@ export function moveFocus(dir: Dir, scope: ParentNode = document): boolean {
     if (score < bestScore) (bestScore = score), (best = el)
   }
   if (!best) return false
-  best.focus({ preventScroll: true })
-  best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  focusTo(best)
   return true
 }
 
