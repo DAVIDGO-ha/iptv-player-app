@@ -33,7 +33,7 @@ public class VlcPlayerPlugin extends Plugin {
             call.reject("No url");
             return;
         }
-        embedRelease(); // the small player lets go of the stream first: the line has one connection
+        embedReleaseAndWait(); // the small player lets go of the stream first: the line has one connection
         // Settings › Video engine: VLC (default: every picture & sound format) or ExoPlayer
         boolean exo = "exo".equals(call.getString("engine", "vlc"));
         Intent i = new Intent(getContext(), exo ? ExoActivity.class : VlcActivity.class);
@@ -78,10 +78,10 @@ public class VlcPlayerPlugin extends Plugin {
     private androidx.media3.exoplayer.ExoPlayer xMp;
     private androidx.media3.ui.PlayerView xView;
     private boolean eExo = false;
-    private String eUrl = null;
-    private String eUa = "IPTVSmartersPlayer";
+    private volatile String eUrl = null;
+    private volatile String eUa = "IPTVSmartersPlayer";
     private boolean eLive = true;
-    private boolean eHw = true;
+    private volatile boolean eHw = true;
     private boolean eGotVideo = false;
     private boolean eEverPlayed = false;
     private boolean eWasPlaying = false; // stopped because the app went to the background → resume when it comes back
@@ -89,8 +89,57 @@ public class VlcPlayerPlugin extends Plugin {
     private int eRetries = 0;
     private long eGoodAt = 0;
     private int eRe = 0;
-    private int eGen = 0; // every new channel gets a number → late timers of an old channel do nothing
+    private volatile int eGen = 0; // every new channel gets a number → late timers of an old channel do nothing
     private final android.os.Handler eH = new android.os.Handler(android.os.Looper.getMainLooper());
+    // libVLC's stop() waits for the network to close (up to a few seconds). On the screen's own thread that froze the
+    // whole app (list, remote) at every channel change → VLC is driven from its own thread instead.
+    private android.os.HandlerThread eThread;
+    private android.os.Handler eW;
+    private static final float OFF = -100000f; // hidden = moved off the screen (the video surface stays alive: faster zapping)
+
+    private android.os.Handler worker() {
+        if (eW == null) {
+            eThread = new android.os.HandlerThread("vlc-embed");
+            eThread.start();
+            eW = new android.os.Handler(eThread.getLooper());
+        }
+        return eW;
+    }
+
+    // Stop (and, when play is true, start the current link) on the VLC thread. Only the newest channel is loaded:
+    // channels skipped while zapping fast are never opened.
+    private void vlcRun(final boolean play) {
+        final org.videolan.libvlc.MediaPlayer mp = eMp;
+        if (mp == null) return;
+        final int gen = eGen;
+        worker().post(() -> {
+            try {
+                mp.stop();
+                final String u = eUrl;
+                if (!play || gen != eGen || u == null) return;
+                org.videolan.libvlc.Media m = new org.videolan.libvlc.Media(eLib, android.net.Uri.parse(u));
+                m.setHWDecoderEnabled(eHw, false);
+                if (!eHw) m.addOption(":codec=avcodec,all");
+                if (eUa != null) m.addOption(":http-user-agent=" + eUa);
+                mp.setMedia(m);
+                m.release();
+                mp.play();
+            } catch (Throwable t) {
+                if (gen == eGen) eState = "error";
+            }
+        });
+    }
+
+    // Android takes the video surface away whenever the picture was hidden or the app left the screen (full-screen
+    // player, Home button), and VLC then stays without a picture: sound only, black box. → connect the picture again.
+    private void vlcAttach() {
+        if (eExo || eMp == null || eLayout == null) return;
+        try {
+            if (eMp.getVLCVout().areViewsAttached()) return;
+            try { eMp.detachViews(); } catch (Throwable ignored) {}
+            eMp.attachViews(eLayout, null, false, false);
+        } catch (Throwable ignored) {}
+    }
 
     private void ui(Runnable r) {
         android.app.Activity a = getActivity();
@@ -107,7 +156,7 @@ public class VlcPlayerPlugin extends Plugin {
             eLayout = new org.videolan.libvlc.util.VLCVideoLayout(getContext());
             eLayout.setFocusable(false);
             eBox.addView(eLayout, new android.widget.FrameLayout.LayoutParams(-1, -1));
-            eBox.setVisibility(android.view.View.INVISIBLE);
+            eBox.setX(OFF);
             getActivity().addContentView(eBox, new android.widget.FrameLayout.LayoutParams(16, 9));
         }
         if (eExo) {
@@ -118,7 +167,7 @@ public class VlcPlayerPlugin extends Plugin {
         eLayout.setVisibility(android.view.View.VISIBLE);
         if (eMp == null) {
             java.util.ArrayList<String> opts = new java.util.ArrayList<>();
-            opts.add("--network-caching=2000");
+            opts.add("--network-caching=1500");
             opts.add("--http-reconnect");
             opts.add("--audio-time-stretch");
             eLib = new org.videolan.libvlc.LibVLC(getContext(), opts);
@@ -198,14 +247,13 @@ public class VlcPlayerPlugin extends Plugin {
             xMp.prepare();
             xMp.setPlayWhenReady(true);
         } else {
-            eMp.stop();
-            embedLoad();
-            eMp.play();
+            vlcAttach();
+            vlcRun(true);
         }
     }
 
     private void embedStopPlayers() {
-        try { if (eMp != null) eMp.stop(); } catch (Throwable ignored) {}
+        vlcRun(false);
         try { if (xMp != null) xMp.stop(); } catch (Throwable ignored) {}
     }
 
@@ -231,15 +279,6 @@ public class VlcPlayerPlugin extends Plugin {
         }, Math.min(3000L * eRetries, 10000L));
     }
 
-    private void embedLoad() {
-        org.videolan.libvlc.Media m = new org.videolan.libvlc.Media(eLib, android.net.Uri.parse(eUrl));
-        m.setHWDecoderEnabled(eHw, false);
-        if (!eHw) m.addOption(":codec=avcodec,all");
-        if (eUa != null) m.addOption(":http-user-agent=" + eUa);
-        eMp.setMedia(m);
-        m.release();
-    }
-
     // x, y, w, h = the preview box as fractions (0–1) of the web page
     private void embedPlace(PluginCall call) {
         if (eBox == null) return;
@@ -249,7 +288,7 @@ public class VlcPlayerPlugin extends Plugin {
         int W = wv.getWidth(), H = wv.getHeight();
         int w = (int) Math.round((fw == null ? 0 : fw) * W), h = (int) Math.round((fh == null ? 0 : fh) * H);
         if (w < 8 || h < 8 || W == 0 || H == 0) { // hidden (a window is open on top, or the box is off the screen)
-            eBox.setVisibility(android.view.View.INVISIBLE);
+            eBox.setX(OFF);
             return;
         }
         int[] a = new int[2], b = new int[2];
@@ -264,6 +303,7 @@ public class VlcPlayerPlugin extends Plugin {
         eBox.setX(a[0] - b[0] + Math.round((fx == null ? 0 : fx) * W));
         eBox.setY(a[1] - b[1] + Math.round((fy == null ? 0 : fy) * H));
         eBox.setVisibility(android.view.View.VISIBLE);
+        vlcAttach();
     }
 
     @PluginMethod
@@ -296,9 +336,8 @@ public class VlcPlayerPlugin extends Plugin {
                 eH.postDelayed(() -> {
                     if (gen != eGen || eExo || eMp == null || eGotVideo || !eHw || eMp.getVideoTracksCount() <= 0) return;
                     eHw = false;
-                    eMp.stop();
-                    embedLoad();
-                    eMp.play();
+                    vlcAttach();
+                    vlcRun(true);
                 }, 8000);
                 call.resolve();
             } catch (Throwable t) {
@@ -340,11 +379,20 @@ public class VlcPlayerPlugin extends Plugin {
         eWasPlaying = false;
         eState = "idle";
         embedStopPlayers();
-        if (eBox != null) eBox.setVisibility(android.view.View.INVISIBLE);
+        if (eBox != null) eBox.setX(OFF);
     }
 
-    private void embedRelease() {
-        ui(this::embedHalt);
+    // Before the full-screen player opens: stop the small player and wait until its connection is really closed
+    // (called on the plugin's own thread, never on the screen's thread)
+    private void embedReleaseAndWait() {
+        if (getActivity() == null) return;
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        ui(() -> {
+            try { embedHalt(); } catch (Throwable ignored) {}
+            if (eW != null) eW.post(done::countDown);
+            else done.countDown();
+        });
+        try { done.await(4, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
     }
 
     @Override
@@ -376,13 +424,28 @@ public class VlcPlayerPlugin extends Plugin {
     protected void handleOnDestroy() {
         try {
             eH.removeCallbacksAndMessages(null);
-            if (eMp != null) { eMp.stop(); eMp.detachViews(); eMp.release(); }
-            if (eLib != null) eLib.release();
+            eGen++;
+            eUrl = null;
+            final org.videolan.libvlc.MediaPlayer mp = eMp;
+            final org.videolan.libvlc.LibVLC lib = eLib;
+            try { if (mp != null) mp.detachViews(); } catch (Throwable ignored) {}
+            Runnable end = () -> {
+                try {
+                    if (mp != null) { mp.stop(); mp.release(); }
+                    if (lib != null) lib.release();
+                } catch (Throwable ignored) {}
+            };
+            if (eW != null) {
+                eW.post(end);
+                eThread.quitSafely();
+            } else end.run();
             if (xMp != null) xMp.release();
         } catch (Throwable ignored) {}
         xMp = null;
         eMp = null;
         eLib = null;
+        eW = null;
+        eThread = null;
         super.handleOnDestroy();
     }
 
