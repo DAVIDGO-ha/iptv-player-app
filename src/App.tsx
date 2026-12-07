@@ -144,7 +144,7 @@ export function App() {
     <div className={'app ' + (bare ? 'bare' : '')}>
       {!bare && (
         <header className="topbar" aria-label="Main">
-          <button className="brand" onClick={() => app.nav.tab('home')} aria-label="IPTV PLAYER home">
+          <button className="brand" onClick={() => app.nav.tab('home')} aria-label="IPTV SMART PLAYER home">
             <Logo size={34} />
             <span>
               IPTV <b>PLAYER</b>

@@ -4,7 +4,7 @@
   <content src="index.html"/>
   <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
   <icon src="icons/icon-512.png"/>
-  <name>IPTV PLAYER</name>
+  <name>IPTV SMART PLAYER</name>
   <access origin="*" subdomains="true"/>
   <tizen:allow-navigation>*</tizen:allow-navigation>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>

@@ -18,7 +18,7 @@ export function Welcome() {
       <div className="welcome-glow" />
       <div className="welcome-card">
         <Logo size={72} />
-        <h1 className="hero-title">IPTV PLAYER</h1>
+        <h1 className="hero-title">IPTV SMART PLAYER</h1>
         <p className="muted lead">Live TV, movies and series from your own playlist — beautifully, on every screen.</p>
         <ActivationCard />
         <button className="btn glass-btn xl" onClick={() => app.nav.push('add')} data-autofocus>
@@ -31,7 +31,7 @@ export function Welcome() {
             </span>
           ))}
         </div>
-        <p className="tiny muted">IPTV PLAYER does not provide any content. Add a playlist from your own provider.</p>
+        <p className="tiny muted">IPTV SMART PLAYER does not provide any content. Add a playlist from your own provider.</p>
       </div>
     </div>
   )
@@ -304,7 +304,7 @@ export function Locked() {
     setBusy(true)
     try {
       const r = await gpBuy()
-      if (r === 'owned') app.toast('Thank you! IPTV PLAYER is activated for life.')
+      if (r === 'owned') app.toast('Thank you! IPTV SMART PLAYER is activated for life.')
       else if (r === 'pending') app.toast('Payment pending — the app unlocks as soon as Google confirms it.')
     } catch (e: any) {
       app.toast(e?.message || 'Google Play payment is not available right now.')
@@ -331,7 +331,7 @@ export function Locked() {
             </div>
             <div>
               <h1 className="hero-title">{lic.wasPaid ? 'Your subscription has ended' : 'Your 7-day free trial has ended'}</h1>
-              <p className="muted">Get the lifetime licence to keep using IPTV PLAYER.</p>
+              <p className="muted">Get the lifetime licence to keep using IPTV SMART PLAYER.</p>
             </div>
           </div>
           <div className="price-row">
@@ -365,7 +365,7 @@ export function Locked() {
               </div>
             </>
           )}
-          <p className="small muted">IPTV PLAYER is a media player only. It does not include any channels or content.</p>
+          <p className="small muted">IPTV SMART PLAYER is a media player only. It does not include any channels or content.</p>
         </div>
         {!gp && (
           <div className="locked-side">

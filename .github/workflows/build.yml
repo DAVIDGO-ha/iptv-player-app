@@ -1,6 +1,6 @@
-name: Build IPTV PLAYER
+name: Build IPTV SMART PLAYER
 
-# Web player on GitHub Pages — run manually (Actions › Build IPTV PLAYER › Run workflow) after enabling Settings › Pages › GitHub Actions
+# Web player on GitHub Pages — run manually (Actions › Build IPTV SMART PLAYER › Run workflow) after enabling Settings › Pages › GitHub Actions
 on:
   workflow_dispatch:
 

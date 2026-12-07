@@ -1,4 +1,4 @@
-# IPTV PLAYER
+# IPTV SMART PLAYER
 
 A premium, Apple-style IPTV player built from one codebase for every screen. It does **not** include any content: users add their own playlist.
 
