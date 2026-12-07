@@ -1,4 +1,4 @@
-// IPTV PLAYER service worker — caches the app shell only (never video streams)
+// IPTV SMART PLAYER service worker — caches the app shell only (never video streams)
 const CACHE = 'iptv-player-v1'
 const SHELL = ['./', './index.html', './app.js', './app.css', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png']
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())))

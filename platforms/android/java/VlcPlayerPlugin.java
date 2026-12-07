@@ -461,7 +461,7 @@ public class VlcPlayerPlugin extends Plugin {
     private java.io.File recDir() {
         java.io.File base = getContext().getExternalFilesDir(android.os.Environment.DIRECTORY_MOVIES);
         if (base == null) base = new java.io.File(getContext().getFilesDir(), "Movies");
-        java.io.File d = new java.io.File(base, "IPTV PLAYER");
+        java.io.File d = new java.io.File(base, "IPTV SMART PLAYER");
         d.mkdirs();
         return d;
     }

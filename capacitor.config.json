@@ -1,6 +1,6 @@
 {
   "appId": "com.iptvplayer.app",
-  "appName": "IPTV PLAYER",
+  "appName": "IPTV SMART PLAYER",
   "webDir": "dist",
   "server": {
     "androidScheme": "http",

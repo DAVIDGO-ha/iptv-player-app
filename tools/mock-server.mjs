@@ -1,4 +1,4 @@
-// Demo Xtream Codes server for testing IPTV PLAYER locally.
+// Demo Xtream Codes server for testing IPTV SMART PLAYER locally.
 // Usage: node tools/mock-server.mjs [path/to/video.webm|mp4]   →  server http://localhost:8088  user: demo  pass: demo
 import http from 'node:http'
 import fs from 'node:fs'
@@ -46,7 +46,7 @@ function api(q) {
   if (a === 'get_vod_streams') return q.get('category_id') ? vod.filter((v) => v.category_id === q.get('category_id')) : vod
   if (a === 'get_series_categories') return serCats
   if (a === 'get_series') return q.get('category_id') ? series.filter((v) => v.category_id === q.get('category_id')) : series
-  if (a === 'get_vod_info') { const v = vod.find((x) => x.stream_id == q.get('vod_id')); return { info: { name: v.name, movie_image: v.stream_icon, backdrop_path: [img(v.name, 3, 1280, 720)], plot: 'An original demo film used to test IPTV PLAYER.', director: 'A. Director', cast: 'Actor One, Actor Two', genre: 'Drama', duration: '1h 52m', releasedate: v.year + '-05-01', video: { height: 2160 } }, movie_data: v } }
+  if (a === 'get_vod_info') { const v = vod.find((x) => x.stream_id == q.get('vod_id')); return { info: { name: v.name, movie_image: v.stream_icon, backdrop_path: [img(v.name, 3, 1280, 720)], plot: 'An original demo film used to test IPTV SMART PLAYER.', director: 'A. Director', cast: 'Actor One, Actor Two', genre: 'Drama', duration: '1h 52m', releasedate: v.year + '-05-01', video: { height: 2160 } }, movie_data: v } }
   if (a === 'get_series_info') { const s = series.find((x) => x.series_id == q.get('series_id')); const eps = {}; for (let se = 1; se <= 3; se++) eps[se] = Array.from({ length: 6 }, (_, e) => ({ id: String(s.series_id * 100 + se * 10 + e), episode_num: e + 1, season: se, title: `Chapter ${e + 1}`, container_extension: 'webm', info: { movie_image: img(`S${se}E${e + 1}`, e, 640, 360), plot: 'Episode plot goes here.', duration: '45m' } })); return { info: { name: s.name, cover: s.cover, plot: s.plot, cast: 'Cast Member', genre: 'Drama', releaseDate: s.releaseDate, backdrop_path: [img(s.name, 4, 1280, 720)] }, episodes: eps } }
   if (a === 'get_short_epg' || a === 'get_simple_data_table') { const i = Number(q.get('stream_id')) - 1000; return { epg_listings: progs(i).map((p) => ({ title: b64(p.title), description: b64('About ' + p.title), start: loc(p.start), start_timestamp: String(p.start), stop_timestamp: String(p.stop), has_archive: 1 })) } }
   return []

@@ -1,5 +1,5 @@
 // Recording: saves a live channel (or catch-up) to a file on this device.
-// Windows / Mac / Linux app → Videos › IPTV PLAYER.  Android / Firestick app → the app's own Movies folder.
+// Windows / Mac / Linux app → Videos › IPTV SMART PLAYER.  Android / Firestick app → the app's own Movies folder.
 // Recordings can be played back from More › Recordings.
 import { useEffect, useState } from 'react'
 import { routed } from './net'

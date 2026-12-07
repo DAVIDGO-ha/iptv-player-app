@@ -275,8 +275,8 @@ export function Settings() {
       </Group>
 
       <Group title="About">
-        <Row icon="info" label="IPTV PLAYER" sub={`Version ${VERSION}`} />
-        <p className="tiny muted pad">IPTV PLAYER is a media player. It does not include or sell any channels or content — add a playlist from your own provider.</p>
+        <Row icon="info" label="IPTV SMART PLAYER" sub={`Version ${VERSION}`} />
+        <p className="tiny muted pad">IPTV SMART PLAYER is a media player. It does not include or sell any channels or content — add a playlist from your own provider.</p>
       </Group>
 
       {pinStep === 'verify' && (

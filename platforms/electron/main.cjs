@@ -32,7 +32,7 @@ ipcMain.handle('open-vlc', (_e, url, title) => {
     shell.openExternal('https://www.videolan.org/vlc/')
     return false
   }
-  spawn(vlc, ['--fullscreen', '--http-user-agent=IPTVSmartersPlayer', '--meta-title=' + (title || 'IPTV PLAYER'), url], { detached: true, stdio: 'ignore' }).unref()
+  spawn(vlc, ['--fullscreen', '--http-user-agent=IPTVSmartersPlayer', '--meta-title=' + (title || 'IPTV SMART PLAYER'), url], { detached: true, stdio: 'ignore' }).unref()
   return true
 })
 
@@ -112,7 +112,7 @@ function create() {
     minWidth: 900,
     minHeight: 560,
     backgroundColor: '#0a0c2a',
-    title: 'IPTV PLAYER',
+    title: 'IPTV SMART PLAYER',
     autoHideMenuBar: true,
     icon: path.join(__dirname, '../../dist/icons/icon-512.png'),
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
@@ -134,9 +134,9 @@ function create() {
   })
 }
 
-// ——— Recording: live TV / catch-up → Videos › IPTV PLAYER (ffmpeg copies the stream, no quality loss) ———
+// ——— Recording: live TV / catch-up → Videos › IPTV SMART PLAYER (ffmpeg copies the stream, no quality loss) ———
 const recDir = () => {
-  const d = path.join(app.getPath('videos'), 'IPTV PLAYER')
+  const d = path.join(app.getPath('videos'), 'IPTV SMART PLAYER')
   fs.mkdirSync(d, { recursive: true })
   return d
 }

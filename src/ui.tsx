@@ -67,7 +67,7 @@ export function Icon({ n, s = 22, fill = false, className = '' }: { n: string; s
 
 export function Logo({ size = 36 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-label="IPTV PLAYER">
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-label="IPTV SMART PLAYER">
       <defs>
         <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="var(--accent)" />

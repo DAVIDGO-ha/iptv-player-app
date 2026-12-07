@@ -1,4 +1,4 @@
-// Tiny CORS proxy for the WEB version of IPTV PLAYER (not needed in the installed apps).
+// Tiny CORS proxy for the WEB version of IPTV SMART PLAYER (not needed in the installed apps).
 // Run on your server (e.g. DigitalOcean):  PORT=8090 node tools/proxy-server.mjs
 // Then in the app: Settings › Network › Proxy URL = https://your-domain:8090/?url={url}
 import http from 'node:http'
@@ -41,4 +41,4 @@ http
     req.on('close', () => up.destroy())
     up.end()
   })
-  .listen(PORT, () => console.log('IPTV PLAYER proxy on :' + PORT))
+  .listen(PORT, () => console.log('IPTV SMART PLAYER proxy on :' + PORT))

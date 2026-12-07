@@ -1,6 +1,6 @@
 {
-  "name": "IPTV PLAYER",
-  "short_name": "IPTV PLAYER",
+  "name": "IPTV SMART PLAYER",
+  "short_name": "IPTV SMART PLAYER",
   "description": "Premium player for your Xtream Codes and M3U playlists.",
   "start_url": "./",
   "scope": "./",
